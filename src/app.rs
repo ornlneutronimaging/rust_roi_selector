@@ -319,9 +319,9 @@ impl RoiApp {
                 }
             });
         });
-        if modal.should_close() {
-            self.show_instructions = false;
-        }
+        // Only "Got it" closes the instructions: a click outside the dialog or
+        // Escape does not, so they are read before anything else is done.
+        let _ = modal;
     }
 
     // ----- loading & integration -------------------------------------------
@@ -1039,8 +1039,23 @@ impl RoiApp {
                             format!("Write the mask to {} and close", out.display()),
                         )
                     };
+                    // Once a region is selected this is the next thing to do:
+                    // a big filled button, not one of the toolbar's.
+                    let button = if can_save {
+                        egui::Button::new(
+                            egui::RichText::new(label)
+                                .size(18.0)
+                                .strong()
+                                .color(Color32::WHITE),
+                        )
+                        .fill(Color32::from_rgb(22, 140, 70))
+                        .stroke(egui::Stroke::new(2.0, Color32::from_rgb(120, 230, 160)))
+                        .min_size(egui::vec2(260.0, 44.0))
+                    } else {
+                        egui::Button::new(label)
+                    };
                     if ui
-                        .add_enabled(can_save, egui::Button::new(label))
+                        .add_enabled(can_save, button)
                         .on_hover_text(hover)
                         .clicked()
                     {
@@ -1052,7 +1067,14 @@ impl RoiApp {
                     }
                 }
                 if ui
-                    .add_enabled(can_save, egui::Button::new("💾 Save mask as…"))
+                    .add_enabled(
+                        can_save,
+                        egui::Button::new(
+                            egui::RichText::new("💾 Save mask as…")
+                                .size(if can_save { 16.0 } else { 14.0 }),
+                        )
+                        .min_size(egui::vec2(if can_save { 170.0 } else { 0.0 }, if can_save { 44.0 } else { 0.0 })),
+                    )
                     .on_hover_text("Write the 1/0 mask to a .tif or .npy file of your choice")
                     .clicked()
                 {
